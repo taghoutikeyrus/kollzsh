@@ -82,6 +82,48 @@ suggestions based on user input requirements.
 5. Interact with FZF: Type a query or input requirement, and FZF will display
    suggested MacOS terminal commands. Select one to execute.
 
+## Kollzsh Plugin Enhancements
+
+### Features & Options
+
+#### 1. FZF Toggle
+- Use `fzf` for interactive command selection by default.
+- Set `KOLLZSH_USE_FZF=0` in your environment to use a native Zsh menu instead.
+
+#### 2. Robust JSON Handling
+- Only valid shell command lists are shown as suggestions.
+- All JSON/tool-call leakage is detected and suppressed.
+- Automatic retry (up to 3 times) if backend returns invalid JSON.
+
+#### 3. Newline & Quote Handling
+- Commands with embedded newlines or quotes are displayed as single-line menu items (with `\n` shown in the menu).
+- When selected, real newlines are restored in the command buffer.
+
+#### 4. Logging
+- All debug output is logged to `/tmp/kollzsh_debug.log` for troubleshooting.
+
+#### 5. Requirements Validation
+- Checks for required tools (`jq`, `fzf`, `curl`, Python, and Ollama server) before running.
+
+#### 6. Error Handling
+- If the backend returns invalid output, the menu is suppressed and a clear error is shown.
+
+### Usage
+- Press the configured hotkey (default: Ctrl-o) to trigger suggestions.
+- If using the native menu, select a command by number.
+- If using `fzf`, fuzzy-search and select as usual.
+
+### How to Enable/Disable FZF
+```sh
+# In your .zshrc or shell session:
+export KOLLZSH_USE_FZF=0  # Use native menu
+export KOLLZSH_USE_FZF=1  # Use fzf (default)
+```
+
+## Contribution
+- All enhancements are in the `feature/kollzsh-enhancements` branch.
+- Please open issues or PRs for further improvements!
+
 **Get Started**
 
 Experience the power of AI-driven command suggestions in your MacOS terminal! This

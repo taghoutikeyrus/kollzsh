@@ -1,3 +1,27 @@
+def extract_commands(obj):
+    """Recursively extract commands list from any nested structure or string."""
+    # If obj is a list of strings, return it
+    if isinstance(obj, list) and all(isinstance(x, str) for x in obj):
+        return obj
+    # If obj is a dict with 'commands' key, extract and recurse
+    if isinstance(obj, dict):
+        if 'commands' in obj:
+            return extract_commands(obj['commands'])
+        if 'arguments' in obj and isinstance(obj['arguments'], dict):
+            return extract_commands(obj['arguments'])
+    # If obj is a string, try to parse as JSON, but only return a list of strings
+    if isinstance(obj, str):
+        try:
+            parsed = json.loads(obj)
+            result = extract_commands(parsed)
+            if isinstance(result, list) and all(isinstance(x, str) for x in result):
+                return result
+            else:
+                return []
+        except Exception:
+            return []
+    # If nothing matches, return empty list
+    return []
 #!/usr/bin/env python3
 import json
 import logging
@@ -138,20 +162,14 @@ def parse_commands(content):
 
 
 def normalize_json_string(content):
-    """Normalize JSON string by handling escapes and newlines."""
-    # Handle control characters
-    content = content.replace("\n", " ")
-    content = content.replace("\r", " ")
-    content = content.replace("\t", " ")
-
-    # Handle escaped characters
-    content = content.replace('\\"', '"')  # Temporarily unescape quotes
-    content = content.replace("\\\\", "\\")  # Fix double escapes
-    content = content.replace('"', '\\"')  # Re-escape all quotes
-
-    # Clean up whitespace
-    content = " ".join(content.split())
-
+    """Normalize JSON string by removing markdown fences and trimming whitespace only."""
+    # Remove leading/trailing whitespace
+    content = content.strip()
+    # Remove markdown code fences if present
+    if content.startswith('```') and content.endswith('```'):
+        content = re.sub(r'^```[a-zA-Z]*', '', content)
+        content = re.sub(r'```$', '', content)
+        content = content.strip()
     log_debug("Normalized JSON string:", content)
     return content
 
@@ -168,8 +186,21 @@ if __name__ == "__main__":
         log_debug("No valid commands found")
         sys.exit(1)
 
-    # Print each command on a new line
-    for cmd in commands:
-        print(cmd)
+    # Always extract commands robustly
+    extracted = extract_commands(commands)
+    # Only output if extracted is a list of strings and not a dict or any other type
+    if (
+        extracted
+        and isinstance(extracted, list)
+        and all(isinstance(cmd, str) for cmd in extracted)
+    ):
+        print("\0".join([str(cmd).strip() for cmd in extracted if str(cmd).strip()]), end="")
+    else:
+        # Extra safety: if extracted is a dict, suppress output
+        if isinstance(extracted, dict):
+            log_debug("Extracted result is a dict, suppressing output.")
+        else:
+            log_debug("No valid list of commands extracted. Suppressing output.")
+        sys.exit(2)
 
     log_debug("Successfully output commands")

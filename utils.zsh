@@ -1,3 +1,26 @@
+# Log debug messages to the log file
+log_debug() {
+    # Usage: log_debug "message" "optional data"
+    local msg="$1"
+    local data="$2"
+    local logfile="${KOLLZSH_LOG_FILE:-/tmp/kollzsh_debug.log}"
+    {
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] $msg"
+        if [[ -n "$data" ]]; then
+            echo "Data: $data"
+        fi
+        echo "----------------------------------------"
+    } >> "$logfile"
+}
+# Validate all required tools and Ollama server
+validate_required() {
+    check_command "jq" || return 1
+    check_command "fzf" || return 1
+    check_command "curl" || return 1
+    check_command "$KOLLZSH_PYTHON3" python3 || return 1
+    check_ollama_running || return 1
+    return 0
+}
 #!/usr/bin/env zsh
 
 # Function to detect the operating system
